@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自由职业报价单与工时测算工具 | Freelance Quote Kit</title>
+  <meta name="description" content="免费在线自由职业报价计算器，支持工时折算、风险溢价、阶梯方案生成与一键打印导出专业PDF报价单。" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --accent: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    h1 { font-size: 1.6rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { font-size: 1.1rem; margin: 0 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+    .items-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .item-row { display: grid; grid-template-columns: 2fr 0.8fr 1fr auto; gap: 8px; align-items: center; }
+    @media (max-width: 560px) { .item-row { grid-template-columns: 1fr 1fr; } }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; padding: 8px 10px; }
+    .btn-danger:hover { background: #fecaca; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .quote-doc { border: 1px solid var(--border); border-radius: 10px; padding: 24px; background: #fff; }
+    .quote-head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--text); padding-bottom: 14px; margin-bottom: 16px; }
+    .quote-title { font-size: 1.35rem; font-weight: 700; }
+    .quote-meta { text-align: right; font-size: 0.85rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.9rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .summary { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; font-size: 0.95rem; }
+    .total { font-size: 1.3rem; font-weight: 700; color: var(--primary); border-top: 2px solid var(--border); padding-top: 8px; margin-top: 4px; }
+    .note-box { margin-top: 16px; padding: 12px; background: var(--accent); border-radius: 8px; font-size: 0.85rem; color: #1e3a8a; }
+    .footer-slot { margin-top: 28px; text-align: center; font-size: 0.85rem; color: var(--muted); }
+    @media print {
+      body { background: #fff; }
+      header, .editor-col, .no-print, .footer-slot { display: none !important; }
+      .grid { display: block; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .quote-doc { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>自由职业报价单与工时测算工具</h1>
+        <p class="subtitle">纯本地运行 · 不上传客户隐私 · 实时测算税费与风险溢价 · 一键导出 PDF 报价单</p>
+      </div>
+      <div class="no-print">
+        <button class="btn-primary" onclick="window.print()">导出 / 打印 PDF</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card editor-col">
+        <h2>1. 基本信息与参数</h2>
+        <div class="form-row">
+          <div>
+            <label for="provider">服务方 / 工作室名称</label>
+            <input id="provider" value="独立设计/开发工作室" />
+          </div>
+          <div>
+            <label for="client">客户名称</label>
+            <input id="client" value="XX 科技有限公司" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="projectName">项目名称</label>
+            <input id="projectName" value="官网改版与响应式前端开发" />
+          </div>
+          <div>
+            <label for="currency">币种</label>
+            <select id="currency">
+              <option value="¥">人民币 (CNY ¥)</option>
+              <option value="$">美元 (USD $)</option>
+              <option value="S$">新加坡元 (SGD S$)</option>
+              <option value="HK$">港币 (HKD HK$)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="bufferRate">沟通与返工风险缓冲 (%)</label>
+            <input id="bufferRate" type="number" min="0" max="100" value="15" />
+          </div>
+          <div>
+            <label for="taxRate">税费 / 开票费率 (%)</label>
+            <input id="taxRate" type="number" min="0" max="50" value="6" />
+          </div>
+        </div>
+
+        <h2 style="margin-top:18px;">2. 交付明细（按项或按工时）</h2>
+        <div id="itemsList" class="items-list"></div>
+        <div class="actions">
+          <button class="btn-secondary" id="addItemBtn">+ 添加明细项</button>
+          <button class="btn-secondary" id="resetBtn">恢复示例</button>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="terms">付款节点与备注条款</label>
+          <textarea id="terms" rows="3">1. 付款方式：项目启动支付 40% 定金，初稿验收支付 40%，最终交付源码/源文件支付 20%。
+2. 报价有效期：自出具之日起 15 个自然日内有效。免费修改次数为 2 次。</textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="quote-doc" id="quotePreview">
+          <div class="quote-head">
+            <div>
+              <div class="quote-title" id="pvProvider">独立设计/开发工作室</div>
+              <div style="font-size:0.9rem;color:#475569;margin-top:4px;">项目报价单 / PROJECT QUOTATION</div>
+            </div>
+            <div class="quote-meta">
+              <div>日期：<span id="pvDate"></span></div>
+              <div>编号：<span id="pvNo"></span></div>
+              <div>客户：<strong id="pvClient"></strong></div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;font-weight:600;">项目名称：<span id="pvProject"></span></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>交付内容</th>
+                <th class="num">数量/工时</th>
+                <th class="num">单价</th>
+                <th class="num">小计</th>
+              </tr>
+            </thead>
+            <tbody id="pvBody"></tbody>
+          </table>
+
+          <div class="summary">
+            <div>基础小计：<strong id="pvSubtotal"></strong></div>
+            <div>风险与沟通缓冲 (<span id="pvBufPct"></span>%)：<span id="pvBuffer"></span></div>
+            <div>税费/开票 (<span id="pvTaxPct"></span>%)：<span id="pvTax"></span></div>
+            <div class="total">建议总报价：<span id="pvTotal"></span></div>
+          </div>
+
+          <div class="note-box" id="pvTerms" style="white-space:pre-line;"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer-slot">
+      <span>本地零后端静态工具 · 可免费部署至 GitHub Pages / Cloudflare Pages</span>
+    </div>
+
+    <div style="margin-top:16px;padding:16px 20px;border-radius:12px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fdba74;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="font-size:0.78rem;font-weight:700;color:#c2410c;margin-bottom:4px;">阿里云官方特惠 · 独立接单建站推荐</div>
+        <div style="font-size:0.95rem;font-weight:700;color:#0f172a;">搭建个人作品集、工作室官网与客户交付环境</div>
+        <div style="font-size:0.82rem;color:#475569;margin-top:2px;">阿里云 ECS 云服务器与轻量应用服务器新客专享折扣，支付宝一键开通，稳定展示你的自由职业接单主页。</div>
+      </div>
+      <a href="https://www.aliyun.com/minisite/goods?userCode=5iuouy4w" target="_blank" rel="sponsored noopener noreferrer" style="padding:10px 18px;border-radius:8px;background:#ea580c;color:#fff;font-weight:600;font-size:0.88rem;text-decoration:none;white-space:nowrap;">领取阿里云新客优惠 →</a>
+    </div>
+  </div>
+
+  <script>
+    const defaultItems = [
+      { name: "需求梳理与原型结构设计", qty: 8, rate: 300 },
+      { name: "UI 视觉设计（首页 + 4 个核心内页）", qty: 16, rate: 350 },
+      { name: "响应式前端开发与动效联调", qty: 24, rate: 400 },
+      { name: "上线部署、SEO 基础配置与验收", qty: 4, rate: 300 }
+    ];
+
+    let items = JSON.parse(localStorage.getItem("fqk_items") || "null") || structuredClone(defaultItems);
+    const $ = (id) => document.getElementById(id);
+
+    function fmt(n, cur) {
+      return cur + Number(n || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderItems() {
+      const container = $("itemsList");
+      container.innerHTML = "";
+      items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <input type="text" value="${it.name.replace(/"/g, '&quot;')}" placeholder="交付项名称" data-k="name" data-i="${idx}" />
+          <input type="number" min="0" step="0.5" value="${it.qty}" placeholder="数量" data-k="qty" data-i="${idx}" />
+          <input type="number" min="0" step="10" value="${it.rate}" placeholder="单价" data-k="rate" data-i="${idx}" />
+          <button class="btn-danger" data-del="${idx}" title="删除">✕</button>
+        `;
+        container.appendChild(row);
+      });
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const cur = $("currency").value;
+      const bufPct = Math.max(0, Number($("bufferRate").value) || 0);
+      const taxPct = Math.max(0, Number($("taxRate").value) || 0);
+
+      $("pvProvider").textContent = $("provider").value || "服务方";
+      $("pvClient").textContent = $("client").value || "客户";
+      $("pvProject").textContent = $("projectName").value || "未命名项目";
+      $("pvTerms").textContent = $("terms").value;
+
+      const now = new Date();
+      $("pvDate").textContent = now.toISOString().slice(0, 10);
+      $("pvNo").textContent = "QT-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-01";
+
+      let subtotal = 0;
+      const tbody = $("pvBody");
+      tbody.innerHTML = "";
+      items.forEach((it) => {
+        const lineTotal = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+        subtotal += lineTotal;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${it.name || "-"}</td>
+          <td class="num">${it.qty}</td>
+          <td class="num">${fmt(it.rate, cur)}</td>
+          <td class="num">${fmt(lineTotal, cur)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const buffer = subtotal * (bufPct / 100);
+      const beforeTax = subtotal + buffer;
+      const tax = beforeTax * (taxPct / 100);
+      const total = beforeTax + tax;
+
+      $("pvBufPct").textContent = bufPct;
+      $("pvTaxPct").textContent = taxPct;
+      $("pvSubtotal").textContent = fmt(subtotal, cur);
+      $("pvBuffer").textContent = fmt(buffer, cur);
+      $("pvTax").textContent = fmt(tax, cur);
+      $("pvTotal").textContent = fmt(total, cur);
+
+      localStorage.setItem("fqk_items", JSON.stringify(items));
+    }
+
+    $("itemsList").addEventListener("input", (e) => {
+      const i = e.target.dataset.i;
+      const k = e.target.dataset.k;
+      if (i !== undefined && k) {
+        items[i][k] = k === "name" ? e.target.value : Number(e.target.value);
+        renderPreview();
+      }
+    });
+
+    $("itemsList").addEventListener("click", (e) => {
+      const del = e.target.dataset.del;
+      if (del !== undefined) {
+        items.splice(Number(del), 1);
+        renderItems();
+      }
+    });
+
+    ["provider", "client", "projectName", "currency", "bufferRate", "taxRate", "terms"].forEach((id) => {
+      $(id).addEventListener("input", renderPreview);
+    });
+
+    $("addItemBtn").addEventListener("click", () => {
+      items.push({ name: "新增服务项", qty: 1, rate: 500 });
+      renderItems();
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      items = structuredClone(defaultItems);
+      renderItems();
+    });
+
+    renderItems();
+  </script>
+</body>
+</html>
