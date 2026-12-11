@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hffhhf.github.io/project-01-freelance-quote-kit/sitemap.xml
